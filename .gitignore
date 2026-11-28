@@ -1,0 +1,44 @@
+# Environment variables
+.env
+*.env
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.pytest_cache/
+
+# Node
+node_modules/
+dist/
+.DS_Store
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+backend/ComfyUI/
+# Local runtime data
+backend/app/uploads/
+backend/app.log
+
+# Local databases
+backend/app/database/*.db
+backend/app/database/*.sqlite*
+backend/app/database/*.sqlite3
+
+# Database journal and temporary files
+*.db-wal
+*.db-shm
+*.sqlite-wal
+*.sqlite-shm
+
+# ComfyUI installation
+backend/ComfyUI/
+
+# Generated media
+*.mp4
+*.mov
+# Local database and generated benchmark
+nyaya-auth-portal/database/*.db
+backend/benchmark_results.json
