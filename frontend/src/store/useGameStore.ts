@@ -3,7 +3,8 @@ import {
   DifficultyLevel, LawyerSide, CaseScenario, 
   CourtroomSession, EvidenceItem, VerdictResult,
   CustomCaseInterpretation, CustomEvidenceCreateRequest,
-  VerdictReadinessAssessment
+  VerdictReadinessAssessment, LawyerCustomizationConfig,
+  DEFAULT_PLAYER_CUSTOMIZATION, DEFAULT_AI_CUSTOMIZATION
 } from '../types';
 import { AuthUser } from '../services/nyayaAuth';
 import { api, FALLBACK_CASES } from '../services/api';
@@ -14,6 +15,7 @@ import { voiceDiagnostics } from '../services/voiceDiagnostics';
 
 export type ScreenType = 
   | 'welcome' 
+  | 'character_studio'
   | 'difficulty' 
   | 'case_select' 
   | 'custom_case_prep'
@@ -48,6 +50,11 @@ interface GameState {
   currentScreen: ScreenType;
   authUser: AuthUser | null;
   setAuthUser: (user: AuthUser | null) => void;
+  playerCustomization: LawyerCustomizationConfig;
+  aiCustomization: LawyerCustomizationConfig;
+  loadCharacterCustomizations: () => Promise<void>;
+  setCharacterCustomization: (slot: 'player' | 'ai', cfg: LawyerCustomizationConfig) => void;
+  resetCharacterCustomizationsLocal: () => void;
   difficulty: DifficultyLevel;
   playerSide: LawyerSide;
   selectedCaseId: string;
@@ -250,6 +257,56 @@ export const useGameStore = create<GameState>((set, get) => {
     currentScreen: 'welcome',
     authUser: null,
     setAuthUser: (user) => set({ authUser: user }),
+    playerCustomization: { ...DEFAULT_PLAYER_CUSTOMIZATION },
+    aiCustomization: { ...DEFAULT_AI_CUSTOMIZATION },
+    setCharacterCustomization: (slot, cfg) => {
+      if (slot === 'player') {
+        const prevUrl = get().playerCustomization.texture_blob_url;
+        if (prevUrl && prevUrl !== cfg.texture_blob_url) {
+          try { URL.revokeObjectURL(prevUrl); } catch {}
+        }
+        set({ playerCustomization: cfg });
+      } else {
+        const prevUrl = get().aiCustomization.texture_blob_url;
+        if (prevUrl && prevUrl !== cfg.texture_blob_url) {
+          try { URL.revokeObjectURL(prevUrl); } catch {}
+        }
+        set({ aiCustomization: cfg });
+      }
+    },
+    resetCharacterCustomizationsLocal: () => {
+      const pUrl = get().playerCustomization.texture_blob_url;
+      const aUrl = get().aiCustomization.texture_blob_url;
+      if (pUrl) try { URL.revokeObjectURL(pUrl); } catch {}
+      if (aUrl) try { URL.revokeObjectURL(aUrl); } catch {}
+      set({
+        playerCustomization: { ...DEFAULT_PLAYER_CUSTOMIZATION },
+        aiCustomization: { ...DEFAULT_AI_CUSTOMIZATION },
+      });
+    },
+    loadCharacterCustomizations: async () => {
+      try {
+        const data = await api.getMyCharacterCustomizations();
+        const playerBlob = data.player?.has_custom_face
+          ? await api.fetchCharacterTextureBlobUrl('player')
+          : null;
+        const aiBlob = data.ai?.has_custom_face
+          ? await api.fetchCharacterTextureBlobUrl('ai')
+          : null;
+        get().setCharacterCustomization('player', {
+          ...DEFAULT_PLAYER_CUSTOMIZATION,
+          ...data.player,
+          texture_blob_url: playerBlob,
+        });
+        get().setCharacterCustomization('ai', {
+          ...DEFAULT_AI_CUSTOMIZATION,
+          ...data.ai,
+          texture_blob_url: aiBlob,
+        });
+      } catch (err) {
+        console.warn('Could not load saved character customizations:', err);
+      }
+    },
     difficulty: 'beginner',
     playerSide: 'defense',
     selectedCaseId: 'case_trophy',

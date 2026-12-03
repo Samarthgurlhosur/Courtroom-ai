@@ -14,6 +14,7 @@ from .api.gameplay import router as gameplay_router
 from .api.custom_cases import router as custom_cases_router, UPLOAD_DIR
 from .api.real_cases import router as real_cases_router, search_real_cases, search_real_cases_get, RealCaseSearchRequest
 from .api.admin import router as admin_router
+from .api.characters import router as characters_router
 from .ai.provider import get_ai_status
 
 logger = setup_app_logging()
@@ -56,6 +57,7 @@ app.include_router(gameplay_router, prefix=settings.API_V1_STR)
 app.include_router(custom_cases_router, prefix=settings.API_V1_STR)
 app.include_router(real_cases_router, prefix=settings.API_V1_STR)
 app.include_router(admin_router, prefix=settings.API_V1_STR)
+app.include_router(characters_router, prefix=settings.API_V1_STR)
 
 # Mount uploaded media directory
 if os.path.exists(UPLOAD_DIR):

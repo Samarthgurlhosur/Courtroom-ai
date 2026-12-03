@@ -42,3 +42,4 @@ backend/ComfyUI/
 # Local database and generated benchmark
 nyaya-auth-portal/database/*.db
 backend/benchmark_results.json
+backend/app/private_uploads/

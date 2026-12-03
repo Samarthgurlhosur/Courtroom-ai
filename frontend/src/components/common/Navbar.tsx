@@ -2,7 +2,7 @@ import React from 'react';
 import { Volume2, VolumeX, Eye, ArrowLeft, Scale, Sparkles, Shield, LogOut, User, LayoutDashboard } from 'lucide-react';
 import { useGameStore } from '../../store/useGameStore';
 import { soundEffects } from '../audio/SoundEffects';
-import { logoutAndRedirect } from '../../services/nyayaAuth';
+import { logoutSession } from '../../services/nyayaAuth';
 
 export const Navbar: React.FC<{ onOpenHowToPlay?: () => void }> = ({ onOpenHowToPlay }) => {
   const { 
@@ -15,7 +15,9 @@ export const Navbar: React.FC<{ onOpenHowToPlay?: () => void }> = ({ onOpenHowTo
     session,
     activeCase,
     resetToCaseSelect,
-    authUser
+    authUser,
+    setAuthUser,
+    resetCharacterCustomizationsLocal
   } = useGameStore();
 
   const isAdmin = authUser?.role === 'Admin' || authUser?.role === 'Super Admin';
@@ -139,12 +141,35 @@ export const Navbar: React.FC<{ onOpenHowToPlay?: () => void }> = ({ onOpenHowTo
           {isMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}
         </button>
 
-        {/* Logout Button */}
-        {authUser && (
+        {/* Character Studio Shortcut */}
+        {authUser && currentScreen !== 'courtroom' && currentScreen !== 'verdict' && (
           <button
             onClick={() => {
               soundEffects.playClick();
-              logoutAndRedirect();
+              setScreen('character_studio');
+            }}
+            className={`hidden sm:flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+              currentScreen === 'character_studio'
+                ? 'bg-court-gold/20 text-court-gold border-court-gold/50'
+                : 'text-court-cream/80 hover:text-court-gold hover:bg-court-gold/10 border-white/15'
+            }`}
+            title="Open 3D Lawyer Character Studio"
+          >
+            <User size={13} />
+            <span>Studio</span>
+          </button>
+        )}
+
+        {/* Logout Button — revokes session and returns directly to Constitution Book */}
+        {authUser && (
+          <button
+            onClick={async () => {
+              soundEffects.playClick();
+              await logoutSession();
+              resetCharacterCustomizationsLocal();
+              resetToCaseSelect();
+              setScreen('welcome');
+              setAuthUser(null);
             }}
             className="p-2 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 transition-colors"
             title="Log Out of NYAYA AI"

@@ -381,3 +381,65 @@ export interface SessionStateResponse {
   judge_statement?: string;
   verdict_request_id?: string;
 }
+
+export interface FaceGeometryParams {
+  scale_x: number;
+  scale_y: number;
+  eye_spacing_ratio: number;
+  alignment_angle_deg: number;
+  detected_face_box?: number[];
+  pipeline?: string;
+}
+
+export interface LawyerCustomizationConfig {
+  slot: 'player' | 'ai';
+  outfit_color: string;
+  outfit_name: string;
+  hair_color: string;
+  has_custom_face: boolean;
+  skin_tone: string;
+  face_geometry?: FaceGeometryParams | null;
+  consent_given?: boolean;
+  updated_at?: string;
+  /** Client-only object URL fetched via authenticated endpoint */
+  texture_blob_url?: string | null;
+}
+
+export interface AdvocateOutfitPreset {
+  id: string;
+  name: string;
+  color: string;
+  accent: string;
+}
+
+export const ADVOCATE_OUTFIT_PRESETS: AdvocateOutfitPreset[] = [
+  { id: 'black', name: 'Traditional Black', color: '#15171C', accent: '#262933' },
+  { id: 'navy', name: 'Navy Advocate', color: '#172554', accent: '#1E3A8A' },
+  { id: 'charcoal', name: 'Charcoal Slate', color: '#333842', accent: '#474E5C' },
+  { id: 'brown', name: 'Dark Brown', color: '#3E251A', accent: '#543324' },
+  { id: 'burgundy', name: 'Deep Burgundy', color: '#451119', accent: '#611924' },
+];
+
+export const DEFAULT_PLAYER_CUSTOMIZATION: LawyerCustomizationConfig = {
+  slot: 'player',
+  outfit_color: '#15171C',
+  outfit_name: 'Traditional Black',
+  hair_color: '#2A1810',
+  has_custom_face: false,
+  skin_tone: '#eac096',
+  face_geometry: null,
+  consent_given: false,
+  texture_blob_url: null,
+};
+
+export const DEFAULT_AI_CUSTOMIZATION: LawyerCustomizationConfig = {
+  slot: 'ai',
+  outfit_color: '#451119',
+  outfit_name: 'Deep Burgundy',
+  hair_color: '#1A1A1A',
+  has_custom_face: false,
+  skin_tone: '#eac096',
+  face_geometry: null,
+  consent_given: false,
+  texture_blob_url: null,
+};

@@ -814,6 +814,84 @@ export const api = {
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
     return await res.json();
+  },
+
+  // --- CHARACTER STUDIO API METHODS ---
+  async getMyCharacterCustomizations(): Promise<{ player: any; ai: any }> {
+    const res = await fetch(`${API_BASE}/characters/me`, {
+      headers: getAuthHeaders(),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
+    return await res.json();
+  },
+
+  async updateCharacterOutfit(
+    slot: 'player' | 'ai',
+    outfitColor: string,
+    outfitName: string,
+    hairColor?: string
+  ): Promise<any> {
+    const res = await fetch(`${API_BASE}/characters/${slot}/outfit`, {
+      method: 'POST',
+      headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({
+        outfit_color: outfitColor,
+        outfit_name: outfitName,
+        hair_color: hairColor,
+      }),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ detail: 'Failed to update outfit' }));
+      throw new Error(err.detail || 'Failed to update outfit');
+    }
+    return await res.json();
+  },
+
+  async uploadCharacterFace(
+    slot: 'player' | 'ai',
+    file: File,
+    consent: boolean
+  ): Promise<any> {
+    const form = new FormData();
+    form.append('consent', String(consent));
+    form.append('file', file);
+    const res = await fetch(`${API_BASE}/characters/${slot}/face`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: form,
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ detail: 'Face processing failed' }));
+      throw new Error(err.detail || 'Failed to process face photograph');
+    }
+    return await res.json();
+  },
+
+  async fetchCharacterTextureBlobUrl(slot: 'player' | 'ai'): Promise<string | null> {
+    const res = await fetch(`${API_BASE}/characters/${slot}/texture?t=${Date.now()}`, {
+      headers: getAuthHeaders(),
+    });
+    if (!res.ok) return null;
+    const blob = await res.blob();
+    return URL.createObjectURL(blob);
+  },
+
+  async deleteCharacterFace(slot: 'player' | 'ai'): Promise<any> {
+    const res = await fetch(`${API_BASE}/characters/${slot}/face`, {
+      method: 'DELETE',
+      headers: getAuthHeaders(),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
+    return await res.json();
+  },
+
+  async resetCharacterCustomization(slot: 'player' | 'ai'): Promise<any> {
+    const res = await fetch(`${API_BASE}/characters/${slot}/reset`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
+    return await res.json();
   }
 };
 

@@ -12,7 +12,7 @@ export const WelcomeScreen: React.FC<{ onOpenHowToPlay: () => void }> = ({ onOpe
     soundEffects.playGavelStrike();
     setCameraView('judge');
     setTimeout(() => {
-      setScreen('difficulty');
+      setScreen('character_studio');
     }, 600);
   };
 

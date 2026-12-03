@@ -101,6 +101,22 @@ CREATE TABLE IF NOT EXISTS system_settings (
     updated_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS character_customizations (
+    user_id INTEGER NOT NULL,
+    slot TEXT NOT NULL CHECK(slot IN ('player', 'ai')),
+    outfit_color TEXT NOT NULL,
+    outfit_name TEXT NOT NULL,
+    hair_color TEXT NOT NULL,
+    has_custom_face INTEGER NOT NULL DEFAULT 0,
+    original_photo_path TEXT,
+    texture_path TEXT,
+    skin_tone TEXT DEFAULT '#eac096',
+    face_geometry_json TEXT,
+    consent_given INTEGER NOT NULL DEFAULT 0,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, slot)
+);
+
 CREATE INDEX IF NOT EXISTS idx_user_cases_user_id ON user_cases(user_id);
 CREATE INDEX IF NOT EXISTS idx_trial_sessions_user_id ON trial_sessions(user_id);
 CREATE INDEX IF NOT EXISTS idx_trial_sessions_case_id ON trial_sessions(case_id);
@@ -398,5 +414,97 @@ class CourtroomDatabase:
                 (key, value, description, _now_iso())
             )
             return cursor.rowcount > 0
+
+    # ---------------- CHARACTER CUSTOMIZATIONS ----------------
+    def get_character_customizations(self, user_id: int) -> Dict[str, Dict[str, Any]]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM character_customizations WHERE user_id = ?",
+                (user_id,)
+            ).fetchall()
+            out: Dict[str, Dict[str, Any]] = {}
+            for r in rows:
+                item = dict(r)
+                if item.get("face_geometry_json"):
+                    try:
+                        item["face_geometry"] = json.loads(item["face_geometry_json"])
+                    except Exception:
+                        item["face_geometry"] = None
+                else:
+                    item["face_geometry"] = None
+                out[item["slot"]] = item
+            return out
+
+    def get_character_customization(self, user_id: int, slot: str) -> Optional[Dict[str, Any]]:
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM character_customizations WHERE user_id = ? AND slot = ?",
+                (user_id, slot)
+            ).fetchone()
+            if not row:
+                return None
+            item = dict(row)
+            if item.get("face_geometry_json"):
+                try:
+                    item["face_geometry"] = json.loads(item["face_geometry_json"])
+                except Exception:
+                    item["face_geometry"] = None
+            else:
+                item["face_geometry"] = None
+            return item
+
+    def upsert_character_customization(
+        self,
+        user_id: int,
+        slot: str,
+        outfit_color: str,
+        outfit_name: str,
+        hair_color: str,
+        has_custom_face: bool,
+        original_photo_path: Optional[str] = None,
+        texture_path: Optional[str] = None,
+        skin_tone: str = "#eac096",
+        face_geometry: Optional[Dict[str, Any]] = None,
+        consent_given: bool = False,
+    ) -> Dict[str, Any]:
+        now = _now_iso()
+        geom_json = json.dumps(face_geometry) if face_geometry else None
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO character_customizations (
+                    user_id, slot, outfit_color, outfit_name, hair_color,
+                    has_custom_face, original_photo_path, texture_path,
+                    skin_tone, face_geometry_json, consent_given, updated_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(user_id, slot) DO UPDATE SET
+                    outfit_color = excluded.outfit_color,
+                    outfit_name = excluded.outfit_name,
+                    hair_color = excluded.hair_color,
+                    has_custom_face = excluded.has_custom_face,
+                    original_photo_path = excluded.original_photo_path,
+                    texture_path = excluded.texture_path,
+                    skin_tone = excluded.skin_tone,
+                    face_geometry_json = excluded.face_geometry_json,
+                    consent_given = excluded.consent_given,
+                    updated_at = excluded.updated_at
+                """,
+                (
+                    user_id,
+                    slot,
+                    outfit_color,
+                    outfit_name,
+                    hair_color,
+                    1 if has_custom_face else 0,
+                    original_photo_path,
+                    texture_path,
+                    skin_tone,
+                    geom_json,
+                    1 if consent_given else 0,
+                    now,
+                ),
+            )
+        return self.get_character_customization(user_id, slot)  # type: ignore
 
 courtroom_db = CourtroomDatabase()

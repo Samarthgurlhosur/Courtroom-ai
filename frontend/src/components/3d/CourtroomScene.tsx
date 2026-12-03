@@ -55,7 +55,9 @@ export const CourtroomScene: React.FC = () => {
     activeSpeakerReaction,
     session,
     playerSide,
-    verdictData
+    verdictData,
+    playerCustomization,
+    aiCustomization,
   } = useGameStore();
 
   const isPlayerSpeaking = currentSpeaker === 'player' && activeSpeakerReaction === 'speaking';
@@ -149,23 +151,25 @@ export const CourtroomScene: React.FC = () => {
           {/* 2. AI Opposing Lawyer (Stage Left, x = -5) */}
           <LawyerAvatar
             position={[-5, 0.05, -1.8]}
-            suitColor="#451119" // Burgundy
+            suitColor={aiCustomization?.outfit_color || "#451119"}
             tieColor="#b91c1c"
             isSpeaking={isAISpeaking}
             isObjecting={false}
             verdictReaction={verdictData?.winning_side === 'ai_lawyer' ? 'victory' : (verdictData ? 'disappointment' : 'idle')}
             isPlayer={false}
+            customization={aiCustomization}
           />
 
           {/* 3. Player Lawyer (Stage Right, x = 5) */}
           <LawyerAvatar
             position={[5, 0.05, -1.8]}
-            suitColor="#172554" // Deep Navy
+            suitColor={playerCustomization?.outfit_color || "#172554"}
             tieColor="#3b82f6"
             isSpeaking={isPlayerSpeaking}
             isObjecting={isPlayerObjecting}
             verdictReaction={verdictData?.winning_side === 'player' ? 'victory' : (verdictData ? 'disappointment' : 'idle')}
             isPlayer={true}
+            customization={playerCustomization}
           />
         </Suspense>
       </Canvas>

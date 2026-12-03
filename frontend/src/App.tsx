@@ -11,10 +11,19 @@ import { EvidenceBriefingScreen } from './components/screens/EvidenceBriefingScr
 import { CourtroomScreen } from './components/screens/CourtroomScreen';
 import { VerdictScorecardScreen } from './components/screens/VerdictScorecardScreen';
 import { AdminDashboard } from './components/admin/AdminDashboard';
-import { verifySession, getLoginRedirectUrl } from './services/nyayaAuth';
+import { ConstitutionExperience } from './components/entry/ConstitutionExperience';
+import { LawyerCharacterStudio } from './components/character-studio/LawyerCharacterStudio';
+import { verifySession, AuthUser } from './services/nyayaAuth';
 
 export const App: React.FC = () => {
-  const { currentScreen, setScreen, loadCases, authUser, setAuthUser } = useGameStore();
+  const {
+    currentScreen,
+    setScreen,
+    loadCases,
+    authUser,
+    setAuthUser,
+    loadCharacterCustomizations,
+  } = useGameStore();
   const [isHowToPlayOpen, setIsHowToPlayOpen] = useState(false);
   const [isAuthChecking, setIsAuthChecking] = useState(true);
 
@@ -25,11 +34,12 @@ export const App: React.FC = () => {
       try {
         const user = await verifySession();
         if (!user) {
-          // Redirect unauthenticated visitor to the Nyaya Auth Portal
-          window.location.href = getLoginRedirectUrl();
+          // Unauthenticated: render the immersive 3D Constitution Experience & integrated Login
+          setAuthUser(null);
           return;
         }
         setAuthUser(user);
+        loadCharacterCustomizations();
 
         // Check if admin screen requested
         const url = new URL(window.location.href);
@@ -39,7 +49,7 @@ export const App: React.FC = () => {
         }
       } catch (err) {
         console.warn('Authentication check failed:', err);
-        window.location.href = getLoginRedirectUrl();
+        setAuthUser(null);
       } finally {
         setIsAuthChecking(false);
       }
@@ -48,7 +58,19 @@ export const App: React.FC = () => {
     authenticate();
   }, []);
 
-  if (isAuthChecking && !authUser) {
+  const handleExperienceComplete = (user: AuthUser) => {
+    setAuthUser(user);
+    loadCharacterCustomizations();
+    const url = new URL(window.location.href);
+    const screenParam = url.searchParams.get('screen') || window.location.hash.replace('#', '');
+    if (screenParam === 'admin' && (user.role === 'Admin' || user.role === 'Super Admin')) {
+      setScreen('admin');
+    } else {
+      setScreen('character_studio');
+    }
+  };
+
+  if (isAuthChecking) {
     return (
       <div className="min-h-screen bg-[#0A0705] text-court-cream flex flex-col items-center justify-center font-sans">
         <div className="flex flex-col items-center space-y-4 p-8 rounded-2xl bg-stone-900/60 border border-amber-500/20 backdrop-blur-md">
@@ -64,6 +86,11 @@ export const App: React.FC = () => {
     );
   }
 
+  // Unauthenticated visitor -> Immersive 3D Constitution Experience & Integrated Login
+  if (!authUser) {
+    return <ConstitutionExperience onExperienceComplete={handleExperienceComplete} />;
+  }
+
   return (
     <div className="min-h-screen bg-[#0F0B08] text-court-cream flex flex-col font-sans selection:bg-court-gold selection:text-black">
       {/* Top Persistent Navigation */}
@@ -74,6 +101,7 @@ export const App: React.FC = () => {
         {currentScreen === 'welcome' && (
           <WelcomeScreen onOpenHowToPlay={() => setIsHowToPlayOpen(true)} />
         )}
+        {currentScreen === 'character_studio' && <LawyerCharacterStudio />}
         {currentScreen === 'difficulty' && <DifficultyScreen />}
         {currentScreen === 'case_select' && <CaseSelectScreen />}
         {currentScreen === 'custom_case_prep' && <CustomCasePrepScreen />}
